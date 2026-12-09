@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SiteFooter from "../../components/SiteFooter.vue";
 import {games} from "../../lib/games";
 
 const baseUrl = import.meta.env.BASE_URL;
@@ -47,4 +48,5 @@ const baseUrl = import.meta.env.BASE_URL;
       </div>
     </section>
   </main>
+  <SiteFooter />
 </template>

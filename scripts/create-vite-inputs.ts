@@ -10,7 +10,8 @@ export function createViteInputs(rootDir: string): Record<string, string> {
     const games = JSON.parse(fs.readFileSync(gamesPath, "utf-8")) as GameEntry[];
 
     const input: Record<string, string> = {
-        main: path.resolve(rootDir, "index.html")
+        main: path.resolve(rootDir, "index.html"),
+        privacy: path.resolve(rootDir, "privacy/index.html")
     }
 
     for (const game of games) {

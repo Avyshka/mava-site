@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SiteFooter from "../../components/SiteFooter.vue";
 import {computed} from "vue";
 import {getGameById} from "../../lib/games";
 import {getGameIdFromPath} from "../../lib/path";
@@ -92,4 +93,5 @@ const game = computed(() => {
       </p>
     </section>
   </main>
+  <SiteFooter />
 </template>
