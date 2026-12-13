@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="format-detection" content="telephone=no">
+
+    <title>Orbit Dodge</title>
+    <link rel="stylesheet" href="style.aaf7e3c5.css">
+    <link rel="stylesheet" href="consent.15b6b126.css">
+</head>
+<body>
+<canvas id="GameCanvas"
+        tabindex="0"
+        oncontextmenu="event.preventDefault()"></canvas>
+
+<div id="splash"></div>
+
+<div id="privacy-overlay" hidden>
+    <section
+            id="privacy-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="privacy-title"
+            tabindex="-1"
+    >
+        <h2 id="privacy-title">
+            Help us make better games
+        </h2>
+
+        <p>
+            We use optional gameplay analytics to understand
+            how our games are played and improve the player experience.
+        </p>
+
+        <p>
+            Analytics uses cookies and a random identifier
+            to measure gameplay and returning visits.
+            You can play without enabling analytics.
+        </p>
+
+        <p id="privacy-reload-notice" hidden>
+            Changing your choice will restart the game.
+        </p>
+
+        <p id="privacy-storage-notice" role="status" hidden>
+            Your choice could not be saved.
+            Analytics remains disabled.
+        </p>
+
+        <div class="privacy-actions">
+            <button id="privacy-decline" type="button">
+                Decline
+            </button>
+
+            <button id="privacy-accept" type="button">
+                Allow analytics
+            </button>
+        </div>
+
+        <button id="privacy-cancel" type="button" hidden>
+            Cancel
+        </button>
+
+        <a
+                href="https://avyshka.github.io/mava-site/privacy/"
+                target="_blank"
+                rel="noopener noreferrer"
+        >
+            Privacy Policy
+        </a>
+    </section>
+</div>
+
+<button id="privacy-settings" type="button" hidden>
+    Privacy settings
+</button>
+
+
+<script src="consent.b4a644ad.js" data-game-bundle="game.bundle.4d242f4f.js"></script>
+</body>
+</html>
