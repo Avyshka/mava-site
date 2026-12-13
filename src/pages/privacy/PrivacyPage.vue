@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import SiteFooter from "../../components/SiteFooter.vue";
 
-const baseUrl = import.meta.env.BASE_URL;
 // Replace these placeholders and resolve the outstanding privacy review before publishing.
 const companyName = "Mava Studio AB";
 const privacyEmail = "4easelife@gmail.com";
@@ -10,7 +8,6 @@ const publicationDate = "December 9, 2026";
 
 <template>
   <main class="privacy-page">
-    <a class="back-link" :href="baseUrl">← Mava Studio</a>
     <p class="eyebrow">Mava Studio</p>
     <h1>Privacy &amp; Cookies</h1>
     <p class="privacy-date">Last updated: {{ publicationDate }}</p>
@@ -80,5 +77,7 @@ const publicationDate = "December 9, 2026";
       </section>
     </article>
   </main>
-  <SiteFooter />
+  <footer class="site-footer">
+    <span>© {{ new Date().getFullYear() }} Mava Studio</span>
+  </footer>
 </template>
