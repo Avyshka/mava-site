@@ -4,11 +4,11 @@
 :root{color-scheme:dark;font:16px system-ui;background:#0f0f12;color:#f7f7f7}body{max-width:740px;margin:auto;padding:20px}h1{font-size:25px;color:#ffd34d}p,small{color:#b9b9c3;line-height:1.5}section{border:1px solid #2d2d36;background:#18181d;padding:16px;border-radius:12px;margin:12px 0}label{display:block;margin:10px 0}button,select{font:inherit;padding:12px;border:1px solid #51515e;border-radius:8px;background:#28282f;color:inherit;min-height:44px}button:disabled{opacity:.5}button{margin:4px 4px 4px 0}select{max-width:100%;width:100%}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;max-height:300px;overflow:auto}#state{font-family:monospace;overflow-wrap:anywhere}input{width:100%} .hint{font-size:13px}</style></head>
 <body><h1>Orbit Dodge — Audio diagnostics</h1><p>Standalone Web Audio test. No Cocos, analytics, game loop or external dependencies.</p>
 <section><div id="state" role="status">Audio not initialized</div><p id="status">Loading original MP3 files…</p>
-<label>Tracks<select id="tracks"><option value="all">All five tracks</option></select></label>
+<label>Tracks<select id="tracks"><option value="all">All five tracks</option><option value="pair">Bass + suspect (2 tracks)</option></select></label>
 <label>Playback mode<select id="mode"><option value="constant">Constant gain (1)</option><option value="ramp">Native GainNode fade (0 → 1, 10 seconds)</option><option value="frame">JS gain updates (requestAnimationFrame)</option><option value="dom">DOM Audio (constant gain)</option></select></label>
 <label>Master gain <output id="volumeText">1.00</output><input id="volume" type="range" min="0" max="1" step="0.01" value="1"></label>
 <button id="start" disabled>Start</button><button id="stop" disabled>Stop</button><button id="resume">Resume context</button>
-<p class="hint">Start creates fresh sources. No automatic resume on foreground: test recovery before pressing Resume. DOM mode ignores master gain on iOS.</p></section>
+<p class="hint">Start creates fresh sources. No automatic resume on foreground: test recovery before pressing Resume. Bass + suspect: bass stays at 1, suspect fades in fade modes. DOM mode ignores master gain on iOS.</p></section>
 <section><button id="copy">Copy log</button><button id="clear">Clear log</button><pre id="log"></pre></section>
 <script>
 'use strict';
@@ -20,15 +20,15 @@ function log(s){logs.push(new Date().toISOString()+' '+s);if(logs.length>300)log
 function snapshot(){return ctx ? `${ctx.state}, time=${ctx.currentTime.toFixed(3)}, rate=${ctx.sampleRate}` : 'no context';}
 function controls(){ $('start').disabled=!bytes||busy||playing; $('stop').disabled=!playing&&!busy; $('tracks').disabled=playing||busy; $('mode').disabled=playing||busy; }
 function setStatus(s){$('status').textContent=s;log(s);}
-files.forEach((f,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=f.slice(0,8)+(i===2?' (suspect)':'');$('tracks').append(o);});
+files.forEach((f,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=f.slice(0,8)+(i===1?' (bass)':i===2?' (suspect)':'');$('tracks').append(o);});
 function getContext(){if(!ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)throw Error('Web Audio unavailable');ctx=new C();ctx.addEventListener('statechange',()=>log('statechange: '+snapshot()));log('Created context: '+snapshot());}return ctx;}
 function stop(){generation++;cancelAnimationFrame(frame);frame=0;for(const s of sources){try{s.stop();}catch(e){}s.disconnect();}for(const g of gains)g.disconnect();if(master)master.disconnect();for(const a of media){a.pause();a.removeAttribute('src');a.load();}sources=[];gains=[];media=[];master=null;playing=false;busy=false;controls();}
-async function start(){stop();const token=generation;busy=true;controls();const mode=$('mode').value;const ids=$('tracks').value==='all'?files.map((_,i)=>i):[Number($('tracks').value)];log('Start '+mode+' tracks='+ids.map(i=>files[i].slice(0,8)).join(','));try{
+async function start(){stop();const token=generation;busy=true;controls();const mode=$('mode').value;const selection=$('tracks').value;const ids=selection==='all'?files.map((_,i)=>i):selection==='pair'?[1,2]:[Number(selection)];log('Start '+mode+' tracks='+ids.map(i=>files[i].slice(0,8)).join(','));try{
  if(mode==='dom'){media=ids.map(i=>{const a=new Audio('./audio/'+files[i]);a.loop=true;return a;});await Promise.all(media.map(a=>a.play()));if(token!==generation)return;}
  else {const c=getContext();const resume=c.resume();await resume;if(token!==generation)return; if(!buffers){setStatus('Decoding MP3 files…');buffers=await Promise.all(bytes.map(b=>c.decodeAudioData(b.slice(0))));buffers.forEach((b,i)=>log(`${files[i].slice(0,8)} decoded: ${b.duration.toFixed(6)}s, ${b.sampleRate}Hz, ${b.numberOfChannels}ch`));}if(token!==generation)return;
  master=c.createGain();master.gain.value=Number($('volume').value);master.connect(c.destination);startedAt=c.currentTime+0.08;
- for(const i of ids){const s=c.createBufferSource(),g=c.createGain();s.buffer=buffers[i];s.loop=true;g.gain.value=mode==='constant'?1:0;s.connect(g);g.connect(master);sources.push(s);gains.push(g);if(mode==='ramp'){g.gain.setValueAtTime(0,startedAt);g.gain.linearRampToValueAtTime(1,startedAt+10);}s.start(startedAt);}
- if(mode==='frame'){const update=()=>{if(token!==generation)return;const v=Math.max(0,Math.min(1,(c.currentTime-startedAt)/10));for(const g of gains)g.gain.value=v;if(v<1)frame=requestAnimationFrame(update);};frame=requestAnimationFrame(update);}
+ for(const i of ids){const s=c.createBufferSource(),g=c.createGain();s.buffer=buffers[i];s.loop=true;const fixed=mode==='constant'||(selection==='pair'&&i===1);g.gain.value=fixed?1:0;s.connect(g);g.connect(master);sources.push(s);gains.push(g);if(mode==='ramp'&&!fixed){g.gain.setValueAtTime(0,startedAt);g.gain.linearRampToValueAtTime(1,startedAt+10);}s.start(startedAt);}
+ if(mode==='frame'){const update=()=>{if(token!==generation)return;const v=Math.max(0,Math.min(1,(c.currentTime-startedAt)/10));for(let j=0;j<gains.length;j++){if(selection==='pair'&&ids[j]===1)continue;gains[j].gain.value=v;}if(v<1)frame=requestAnimationFrame(update);};frame=requestAnimationFrame(update);}
  }
  if(token!==generation)return;playing=true;busy=false;controls();setStatus('Playing '+mode+' — '+snapshot());
  }catch(e){if(token!==generation)return;stop();setStatus('Start failed: '+e.message);}}
