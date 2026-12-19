@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Orbit: visual compensation</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10131a;color:#e9edf5;font:15px -apple-system,BlinkMacSystemFont,Arial,sans-serif}
+body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid #29313f}
+h1{font-size:16px;margin:0} #status{font-size:12px;color:#a6b0c1}
+#stage{flex:1;min-height:0;display:grid;grid-template-rows:1fr 1fr;touch-action:none}
+.panel{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;min-width:0;overflow:hidden;padding:7px;gap:6px;pointer-events:none}
+.panel:first-child{border-bottom:1px solid #29313f}
+.label{font-size:13px;font-weight:650;letter-spacing:.02em}
+#area1,#area2{position:relative;width:var(--size,150px);height:var(--size,150px);flex:none}
+canvas{display:block;width:100%;height:100%}
+footer{padding:10px 14px;border-top:1px solid #29313f;display:grid;gap:8px}
+.settings{display:flex;gap:10px;justify-content:space-between;align-items:center}
+select,button{font:inherit;border:1px solid #485366;border-radius:8px;min-height:40px}
+select{background:#1b2330;color:#e9edf5;padding:6px}
+button{color:#111823;background:#dce7f8;font-weight:650;padding:7px 8px}button:disabled{opacity:.35}
+.buttons{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px}
+#summary{font-size:12px;color:#a6b0c1;min-height:32px;margin:0;line-height:1.35}
+@media (orientation:landscape){#stage{grid-template-rows:1fr;grid-template-columns:1fr 1fr}.panel:first-child{border-bottom:none;border-right:1px solid #29313f}}
+</style>
+</head>
+<body>
+<header><h1>Orbit: visual compensation</h1><span id="status">Ready</span></header>
+<main id="stage">
+  <section class="panel"><div class="label">RAF · Reference</div><div id="area1"><canvas id="canvas"></canvas></div></section>
+  <section class="panel"><div class="label">RAF · Compensated</div><div id="area2"><canvas id="smoothCanvas"></canvas></div></section>
+</main>
+<footer>
+  <div class="settings"><label for="strength">Correction</label><select id="strength"><option value="22">22 ms (balanced)</option><option value="19">19 ms (strong)</option><option value="26">26 ms (light)</option></select><label for="touchAction">Touch</label><select id="touchAction"><option value="none">none</option><option value="auto">auto</option></select></div>
+  <div class="buttons"><button id="start">Start</button><button id="stop" disabled>Stop</button><button id="save" disabled>Save JSON</button></div>
+  <p id="summary">Watch both sets. Tap repeatedly, then watch without touching.</p>
+</footer>
+<script>
+(function(){
+'use strict';
+const stage=document.getElementById('stage');
+const canvas=document.getElementById('canvas'), smoothCanvas=document.getElementById('smoothCanvas');
+const ctx=canvas.getContext('2d'), smoothCtx=smoothCanvas.getContext('2d');
+const status=document.getElementById('status'),summary=document.getElementById('summary');
+const startButton=document.getElementById('start'),stopButton=document.getElementById('stop'),saveButton=document.getElementById('save');
+const actionSelect=document.getElementById('touchAction'),strengthSelect=document.getElementById('strength');
+const MAX_FRAMES=72000,MAX_EVENTS=60000,FS=11,ES=7,SPEED=120,MAX_LAG=35,MIN_GAP=10;
+const OBSTACLES=[[0,.39],[48,.275],[83,.39],[139,.275],[184,.39],[235,.275],[278,.39],[322,.275]];
+const samples=new Float64Array(MAX_FRAMES*FS),events=new Float64Array(MAX_EVENTS*ES);
+let running=false,rafId=0,frameCount=0,eventCount=0,droppedEvents=0,startedAt=0,prevNow=NaN,prevRaf=NaN;
+let size=150,dpr=1,result=null,mode='none',changes=[],maxStep=22,visualTime=0,lastVisualDraw=0;
+function draw(context,time){
+  const angle=time*SPEED*Math.PI/180000,c=size/2;
+  context.clearRect(0,0,size,size);
+  context.strokeStyle='#384457';context.lineWidth=2;
+  for(const r of [.39,.275]){context.beginPath();context.arc(c,c,size*r,0,Math.PI*2);context.stroke();}
+  for(const [deg,r] of OBSTACLES){
+    const phi=angle+deg*Math.PI/180;
+    context.save();context.translate(c+size*r*Math.cos(phi),c+size*r*Math.sin(phi));context.rotate(angle);
+    context.fillStyle=r<.3?'#83b8ff':'#e9edf5';context.beginPath();
+    if(context.roundRect)context.roundRect(-7,-7,14,14,4);else context.rect(-7,-7,14,14);
+    context.fill();context.restore();
+  }
+}
+function resize(){
+  const p=stage.firstElementChild,label=p.firstElementChild;
+  size=Math.max(32,Math.floor(Math.min(p.clientWidth-14,p.clientHeight-label.offsetHeight-20)));
+  stage.style.setProperty('--size',size+'px');dpr=window.devicePixelRatio||1;
+  for(const [c,x] of [[canvas,ctx],[smoothCanvas,smoothCtx]]){
+    c.width=Math.max(1,Math.round(size*dpr));c.height=c.width;x.setTransform(dpr,0,0,dpr,0,0);
+  }
+  if(running)changes.push({kind:'resize',time:performance.now()-startedAt,size,dpr});
+  draw(ctx,running?performance.now()-startedAt:0);draw(smoothCtx,running?visualTime:0);
+}
+function advanceVisual(time,state,cap){
+  const gap=time-state.visualTime;
+  // A callback that arrives too soon after the last draw is normally the
+  // second callback of a long-short pair. Do not spend the visual correction
+  // twice before the display has had time to present it.
+  if(time-state.lastVisualDraw<MIN_GAP&&gap<=MAX_LAG)return {visualTime:state.visualTime,lastVisualDraw:state.lastVisualDraw,step:0,skipped:true};
+  // Move at most cap milliseconds of game time per draw; pay off the debt
+  // gradually. The lag guard wins after a severe stall, sacrificing smoothness.
+  const step=Math.min(gap,Math.max(cap,gap-MAX_LAG));
+  return {visualTime:state.visualTime+step,lastVisualDraw:time,step,skipped:false};
+}
+function frame(timestamp){
+  if(!running)return;
+  const now=performance.now(),time=now-startedAt,i=frameCount*FS;
+  samples[i]=time;samples[i+1]=Number.isFinite(prevRaf)?timestamp-prevRaf:NaN;
+  samples[i+2]=Number.isFinite(prevNow)?now-prevNow:NaN;samples[i+4]=now-timestamp;
+  prevRaf=timestamp;prevNow=now;
+  draw(ctx,time);const afterRaw=performance.now();
+  const next=advanceVisual(time,{visualTime,lastVisualDraw},maxStep);
+  visualTime=next.visualTime;lastVisualDraw=next.lastVisualDraw;
+  if(!next.skipped)draw(smoothCtx,visualTime);
+  const end=performance.now();
+  samples[i+3]=end-now;samples[i+5]=visualTime;samples[i+6]=next.step;
+  samples[i+7]=time-visualTime;samples[i+8]=next.skipped?1:0;
+  samples[i+9]=afterRaw-now;samples[i+10]=end-afterRaw;
+  if(++frameCount>=MAX_FRAMES){stop('limit');return;}
+  rafId=requestAnimationFrame(frame);
+}
+function start(){
+  if(running)return;
+  mode=actionSelect.value;stage.style.touchAction=mode;maxStep=Number(strengthSelect.value);
+  result=null;changes=[];frameCount=eventCount=droppedEvents=0;prevNow=prevRaf=NaN;visualTime=lastVisualDraw=0;
+  startButton.disabled=actionSelect.disabled=strengthSelect.disabled=saveButton.disabled=true;stopButton.disabled=false;
+  status.textContent='Recording';summary.textContent='Tap → pause → repeat. Compare upper and lower motion.';
+  resize();startedAt=performance.now();running=true;rafId=requestAnimationFrame(frame);
+}
+function stop(reason){
+  if(!running)return;
+  const durationMs=performance.now()-startedAt;running=false;cancelAnimationFrame(rafId);
+  let maxLag=0,maxAdvance=0,skipped=0,late=0;
+  for(let i=0;i<frameCount;i++){
+    maxLag=Math.max(maxLag,samples[i*FS+7]);maxAdvance=Math.max(maxAdvance,samples[i*FS+6]);skipped+=samples[i*FS+8];
+    if(samples[i*FS+2]>20)late++;
+  }
+  result={version:4,source:'orbit-visual-compensation-ab',touchAction:mode,userAgent:navigator.userAgent,dpr,size,angularSpeedDeg:SPEED,obstacleCount:OBSTACLES.length,
+    config:{maxStepMs:maxStep,maxLagMs:MAX_LAG,minDrawGapMs:MIN_GAP,targetFps:60},frameCount,durationMs,stopReason:reason,
+    columns:['time','rafDt','realDt','drawTime','callbackLag','visualTime','visualStep','visualLag','skipped','rawDrawTime','smoothDrawTime'],
+    frames:Array.from(samples.subarray(0,frameCount*FS)),eventColumns:['time','type','identifier','x','y','stage','activeTouchCount'],
+    eventTypes:{1:'touchstart',2:'touchmove',3:'touchend',4:'touchcancel'},eventCount,droppedEvents,events:Array.from(events.subarray(0,eventCount*ES)),changes,
+    summary:{maxLagMs:maxLag,maxVisualStepMs:maxAdvance,skipped,late}};
+  window.__orbitCompensationTiming=result;
+  status.textContent='Finished';summary.textContent=frameCount+' frames · '+late+' late RAF · '+skipped+' skipped · max lag '+maxLag.toFixed(1)+' ms';
+  startButton.disabled=actionSelect.disabled=strengthSelect.disabled=saveButton.disabled=false;stopButton.disabled=true;
+}
+function record(type,e){
+  if(!running)return;
+  const time=performance.now()-startedAt;
+  for(let j=0;j<e.changedTouches.length;j++){
+    if(eventCount>=MAX_EVENTS){droppedEvents++;continue;}
+    const t=e.changedTouches[j],i=eventCount++*ES;
+    events[i]=time;events[i+1]=type;events[i+2]=t.identifier;
+    events[i+3]=t.clientX;events[i+4]=t.clientY;events[i+5]=stage.contains(t.target)?1:0;events[i+6]=e.touches.length;
+  }
+}
+function save(){
+  if(!result)return;
+  const url=URL.createObjectURL(new Blob([JSON.stringify(result)],{type:'application/json'}));
+  const a=document.createElement('a');a.href=url;a.download='orbit-compensation-'+result.config.maxStepMs+'-'+Date.now()+'.json';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+['touchstart','touchmove','touchend','touchcancel'].forEach((name,i)=>window.addEventListener(name,e=>record(i+1,e),{capture:true,passive:true}));
+window.addEventListener('resize',resize);
+document.addEventListener('visibilitychange',()=>{if(running)changes.push({kind:'visibility',time:performance.now()-startedAt,state:document.visibilityState});});
+startButton.addEventListener('click',start);stopButton.addEventListener('click',()=>stop('button'));saveButton.addEventListener('click',save);
+actionSelect.addEventListener('change',()=>stage.style.touchAction=actionSelect.value);
+resize();
+}());
+</script>
+</body>
+</html>
