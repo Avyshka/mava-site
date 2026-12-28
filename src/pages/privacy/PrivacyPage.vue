@@ -5,6 +5,7 @@ import studio from "../../data/studio.json";
 
 // Replace these placeholders and resolve the outstanding privacy review before publishing.
 const companyName = studio.name;
+const companyCountry = studio.country;
 const privacyEmail = studio.privacyEmail;
 const publicationDate = "December 9, 2026";
 </script>
@@ -20,7 +21,7 @@ const publicationDate = "December 9, 2026";
       <section>
         <p>We make games and respect your privacy. This policy explains how we use information on our studio website and any separately hosted playtests. Games on partner platforms are governed by those platforms’ privacy practices.</p>
         <h2>1. Who we are</h2>
-        <p>{{ companyName }} is a company registered in Sweden. We are responsible for our own processing of personal data described here.</p>
+        <p>{{ companyName }} is a company registered in {{ companyCountry}}. We are responsible for our own processing of personal data described here.</p>
         <p>Privacy contact: {{ privacyEmail }}.</p>
       </section>
       <section>
