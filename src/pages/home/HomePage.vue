@@ -2,6 +2,7 @@
 import SiteHeader from "../../components/SiteHeader.vue";
 import SiteFooter from "../../components/SiteFooter.vue";
 import {games} from "../../lib/games";
+import studio from "../../data/studio.json";
 
 const baseUrl = import.meta.env.BASE_URL;
 </script>
@@ -39,11 +40,11 @@ const baseUrl = import.meta.env.BASE_URL;
     </section>
     <section id="about" class="about-section">
       <div><p class="eyebrow">About us</p><h2>Made with care.<br/>Built for play<span class="accent-dot">.</span></h2></div>
-      <div><p>Mava Studio AB is an independent game studio based in Sweden. We focus on accessible games with rewarding mechanics, distinctive art and thoughtful sound.</p><p>Our games are designed for the web and distributed through partner gaming platforms.</p></div>
+      <div><p>{{ studio.name }} is an independent game studio based in {{ studio.country }}. We focus on accessible games with rewarding mechanics, distinctive art and thoughtful sound.</p><p>Our games are designed for the web and distributed through partner gaming platforms.</p></div>
     </section>
     <section id="contact" class="contact-section">
       <div><h2>Let's talk<span class="accent-dot">.</span></h2><p>Publishing, partnerships and everything in between.</p></div>
-      <a class="button primary" href="mailto:4easelife@gmail.com">Contact us <span aria-hidden="true">↗</span></a>
+      <a class="button primary" :href="`mailto:${studio.contactEmail}`">Contact us <span aria-hidden="true">↗</span></a>
     </section>
   </main>
   <SiteFooter />

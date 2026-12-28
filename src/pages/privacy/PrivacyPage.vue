@@ -1,17 +1,18 @@
 <script setup lang="ts">
 import SiteHeader from "../../components/SiteHeader.vue";
 import SiteFooter from "../../components/SiteFooter.vue";
+import studio from "../../data/studio.json";
 
 // Replace these placeholders and resolve the outstanding privacy review before publishing.
-const companyName = "Mava Studio AB";
-const privacyEmail = "4easelife@gmail.com";
+const companyName = studio.name;
+const privacyEmail = studio.privacyEmail;
 const publicationDate = "December 9, 2026";
 </script>
 
 <template>
   <SiteHeader />
   <main class="privacy-page">
-    <p class="eyebrow">Mava Studio AB</p>
+    <p class="eyebrow">{{ companyName}}</p>
     <h1>Privacy &amp; Cookies</h1>
     <p class="privacy-date">Last updated: {{ publicationDate }}</p>
 
