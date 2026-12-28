@@ -21,12 +21,12 @@ function createLandingHtml(game) {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 
-    <title>${game.title} / Mava Studio</title>
+    <title>${game.title} / Mava Studio AB</title>
     <meta name="description" content="${game.description}" />
 
     <meta property="og:title" content="${game.title}" />
     <meta property="og:description" content="${game.description}" />
-    <meta property="og:image" content="/mava-site/${game.cover}" />
+    <meta property="og:image" content="https://avyshka.github.io/${game.cover}" />
     <meta property="og:type" content="website" />
 
     <link rel="icon" href="/favicon.ico" />
@@ -39,39 +39,12 @@ function createLandingHtml(game) {
 `
 }
 
-function createPlayHtml(game) {
-    return `<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-
-    <title>Play ${game.title} / Mava Studio</title>
-
-    <meta property="og:title" content="Play ${game.title}" />
-    <meta property="og:description" content="${game.description}" />
-    <meta property="og:image" content="/mava-site/${game.cover}" />
-    <meta property="og:type" content="website" />
-
-    <link rel="icon" href="/favicon.ico" />
-  </head>
-  <body>
-    <div id="app"></div>
-    <script type="module" src="/src/pages/gameplay/main.ts"></script>
-  </body>
-</html>
-`
-}
-
 for (const game of games) {
     const gameDir = path.join(projectsDir, game.id);
-    const playDir = path.join(gameDir, "play");
 
     ensureDir(gameDir);
-    ensureDir(playDir);
 
     fs.writeFileSync(path.join(gameDir, "index.html"), createLandingHtml(game));
-    fs.writeFileSync(path.join(playDir, "index.html"), createPlayHtml(game));
 
     console.log(`✔ Generated pages for [ ${game.id} ]`);
 }

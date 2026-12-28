@@ -1,12 +1,12 @@
 [
   {
     "id": "orbit-dodge",
-    "title": "Orbit Dodge",
+    "title": "Orbit Dodge Infinity",
     "subtitle": "Arcade Web Game",
     "descriptionShort": "Arcade survival about switching orbits",
     "description": "Switch between orbits, dodge incoming hazards, collect bonuses, and survive as long as you can.",
-    "cover": "images/orbit-dodge-cover.png",
-    "heroImage": "images/orbit-dodge-cover.png",
+    "cover": "images/orbit-dodge-cover-1360x850.webp",
+    "heroImage": "images/orbit-dodge-cover-1360x850.webp",
     "tags": [
       "Arcade",
       "Fast Sessions",
@@ -22,8 +22,14 @@
       "Short survival sessions",
       "Ranks and best score progression"
     ],
-    "accentColor": "#5ee7ff",
-    "buildPath": "games/orbit-dodge/index.html"
+    "accentColor": "#00D4FF",
+    "status": "Released",
+    "platforms": [
+      {
+        "name": "GamePix",
+        "url": "https://www.gamepix.com/play/orbit-dodge-infinity"
+      }
+    ]
   },
   {
     "id": "monster-lines",
@@ -48,7 +54,8 @@
       "Simple rules with tactical decisions",
       "Short and relaxing sessions"
     ],
-    "accentColor": "#b7ff2a",
-    "buildPath": "games/monster-lines/index.html"
+    "accentColor": "#A3F635",
+    "status": "In development",
+    "platforms": []
   }
 ]

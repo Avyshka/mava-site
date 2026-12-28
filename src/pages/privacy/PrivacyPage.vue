@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import SiteHeader from "../../components/SiteHeader.vue";
+import SiteFooter from "../../components/SiteFooter.vue";
 
 // Replace these placeholders and resolve the outstanding privacy review before publishing.
 const companyName = "Mava Studio AB";
@@ -7,21 +9,22 @@ const publicationDate = "December 9, 2026";
 </script>
 
 <template>
+  <SiteHeader />
   <main class="privacy-page">
-    <p class="eyebrow">Mava Studio</p>
+    <p class="eyebrow">Mava Studio AB</p>
     <h1>Privacy &amp; Cookies</h1>
     <p class="privacy-date">Last updated: {{ publicationDate }}</p>
 
     <article class="privacy-content">
       <section>
-        <p>We make games and respect your privacy. This policy explains how we use information on our website and in browser games hosted directly by us.</p>
+        <p>We make games and respect your privacy. This policy explains how we use information on our studio website and any separately hosted playtests. Games on partner platforms are governed by those platforms’ privacy practices.</p>
         <h2>1. Who we are</h2>
-        <p>Mava Studio is operated by {{ companyName }}, a company registered in Sweden. We are responsible for our own processing of personal data described here.</p>
+        <p>{{ companyName }} is a company registered in Sweden. We are responsible for our own processing of personal data described here.</p>
         <p>Privacy contact: {{ privacyEmail }}.</p>
       </section>
       <section>
         <h2>2. Playing our games</h2>
-        <p>Our directly hosted games do not require an account. Game progress, high scores, tutorial completion and sound preferences may be saved locally in your browser to provide the features you request. We also store your privacy choice so you do not have to make it every time.</p>
+        <p>Our directly hosted playtests do not require an account. Game progress, high scores, tutorial completion and sound preferences may be saved locally in your browser to provide the features you request. We also store your privacy choice so you do not have to make it every time.</p>
         <p>These local records normally remain until updated or removed. Clearing your browser storage may reset your progress and preferences.</p>
       </section>
       <section>
@@ -77,7 +80,5 @@ const publicationDate = "December 9, 2026";
       </section>
     </article>
   </main>
-  <footer class="site-footer">
-    <span>© {{ new Date().getFullYear() }} Mava Studio</span>
-  </footer>
+  <SiteFooter />
 </template>

@@ -12,7 +12,8 @@ export type Game = {
     controls: string[];
     features: string[];
     accentColor: string;
-    buildPath: string;
+    status: string;
+    platforms: { name: string; url: string }[];
 }
 
 export const games: Game[] = gameData as Game[];

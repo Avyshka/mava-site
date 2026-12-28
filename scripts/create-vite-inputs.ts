@@ -20,10 +20,6 @@ export function createViteInputs(rootDir: string): Record<string, string> {
             `projects/${game.id}/index.html`
         );
 
-        input[`${game.id}-play`] = path.resolve(
-            rootDir,
-            `projects/${game.id}/play/index.html`
-        );
     }
 
     return input;

@@ -1,97 +1,34 @@
 <script setup lang="ts">
+import SiteHeader from "../../components/SiteHeader.vue";
 import SiteFooter from "../../components/SiteFooter.vue";
-import {computed} from "vue";
 import {getGameById} from "../../lib/games";
 import {getGameIdFromPath} from "../../lib/path";
-
 const baseUrl = import.meta.env.BASE_URL;
-
-const gameId = getGameIdFromPath();
-const game = computed(() => {
-  if (!gameId) {
-    return undefined
-  }
-
-  return getGameById(gameId)
-})
+const game = getGameById(getGameIdFromPath() ?? "");
 </script>
 
 <template>
-  <main
-      v-if="game"
-      class="game-landing-page"
-      :style="{ '--game-accent': game.accentColor }"
-  >
-    <section class="game-landing">
-      <a class="back-link" :href="baseUrl">← Mava Studio</a>
-
-      <div class="game-landing-grid">
-        <div class="game-copy">
-          <p class="eyebrow">{{ game.subtitle }}</p>
-
-          <h1>{{ game.title }}</h1>
-
-          <p class="description">
-            {{ game.description }}
-          </p>
-
-          <div class="game-tags">
-            <span v-for="tag in game.tags" :key="tag">
-              {{ tag }}
-            </span>
-          </div>
-
-          <div class="actions">
-            <a class="button primary" :href="`${baseUrl}projects/${game.id}/play/`">
-              Play Now
-            </a>
-          </div>
+  <SiteHeader />
+  <main v-if="game" class="shell game-landing-page" :style="{ '--game-accent': game.accentColor }">
+    <a class="back-link" :href="`${baseUrl}#games`">← All games</a>
+    <section class="game-landing-grid">
+      <div class="game-copy">
+        <p class="eyebrow">{{ game.subtitle }}</p>
+        <h1>{{ game.title }}<span class="accent-dot">.</span></h1>
+        <p class="description">{{ game.description }}</p>
+        <div class="game-tags"><span v-for="tag in game.tags" :key="tag">{{ tag }}</span></div>
+        <div class="platforms" v-if="game.platforms.length">
+          <a v-for="platform in game.platforms" :key="platform.url" class="button primary" :href="platform.url" target="_blank" rel="noopener noreferrer">Play on {{ platform.name }} ↗</a>
         </div>
-
-        <div class="game-cover game-cover-featured">
-          <img
-              :src="`${baseUrl}${game.heroImage}`"
-              :alt="`${game.title} screenshot`"
-          />
-        </div>
+        <p v-else class="release-note"><span class="status-indicator"></span>{{ game.status }} · Partner platform links will appear here when available.</p>
       </div>
-
-      <div class="game-info-grid">
-        <section class="info-panel">
-          <h2>How to play</h2>
-
-          <ul>
-            <li v-for="item in game.controls" :key="item">
-              {{ item }}
-            </li>
-          </ul>
-        </section>
-
-        <section class="info-panel">
-          <h2>Features</h2>
-
-          <ul>
-            <li v-for="item in game.features" :key="item">
-              {{ item }}
-            </li>
-          </ul>
-        </section>
-      </div>
+      <div class="game-cover"><img :src="`${baseUrl}${game.heroImage}`" :alt="`${game.title} cover art`" /></div>
     </section>
+    <div class="game-info-grid">
+      <section class="info-panel"><h2>How to play</h2><ul><li v-for="item in game.controls" :key="item">{{ item }}</li></ul></section>
+      <section class="info-panel"><h2>Features</h2><ul><li v-for="item in game.features" :key="item">{{ item }}</li></ul></section>
+    </div>
   </main>
-
-  <main v-else class="game-page">
-    <section class="game-hero">
-      <a class="back-link" :href="baseUrl">← Mava Studio</a>
-
-      <p class="eyebrow">Game Not Found</p>
-
-      <h1>Unknown Game</h1>
-
-      <p class="description">
-        This game does not exist or has not been added to the site yet.
-      </p>
-    </section>
-  </main>
+  <main v-else class="shell game-landing-page"><h1>Game not found.</h1><a class="back-link" :href="`${baseUrl}#games`">← All games</a></main>
   <SiteFooter />
 </template>
